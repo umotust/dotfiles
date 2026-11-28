@@ -186,17 +186,22 @@ local plugins = {
       "neovim/nvim-lspconfig",
     },
     config = function()
+      local ensure_installed = {
+        "bashls",
+        "docker_language_server",
+        "docker_compose_language_service",
+        "jsonls",
+        "lua_ls",
+        "pyright",
+      }
+      local arch = (vim.uv or vim.loop).os_uname().machine:lower()
+      if arch:match("^x86") or arch == "amd64" or arch:match("^i[3-6]86$") then
+        table.insert(ensure_installed, "clangd")
+      end
+
       require("mason-lspconfig").setup({
         automatic_enable = nvim_ge_011,
-        ensure_installed = {
-          "bashls",
-          "clangd",
-          "docker_language_server",
-          "docker_compose_language_service",
-          "jsonls",
-          "lua_ls",
-          "pyright",
-        },
+        ensure_installed = ensure_installed,
       })
       -- Neovim < 0.11: vim.lsp.enable is unavailable, set up servers manually
       if not nvim_ge_011 then
