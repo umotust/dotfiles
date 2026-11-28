@@ -65,6 +65,9 @@ export RSYNC_OPTS=('-avz' '--progress' '--partial' $RSYNC_EXCLUDES)
 setopt PROMPT_SUBST
 #for i in {0..255}; do print -Pn "%K{$i}  %k%F{$i}${(l:3::0:)i}%f " ${${(M)$((i%6)):#3}:+$'\n'}; done
 PROMPT="\$vcs_info_msg_0_:%F{050}%~%f❯ "
+if [ -n "${CONTAINER_PROMPT_MARKER:-}" ]; then
+  PROMPT="${CONTAINER_PROMPT_MARKER}${PROMPT}"
+fi
 
 [ -f ~/.functions.sh ] && source ~/.functions.sh
 [ -f ~/.abbrs ] && source ~/.abbrs

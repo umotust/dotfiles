@@ -69,3 +69,8 @@ function _setup_fzf() {
 }
 _setup_fzf
 
+CONTAINER_PROMPT_MARKER=''
+if [ -f /.dockerenv ] || [ -f /run/.containerenv ] || [ -n "${container:-}" ]; then
+  CONTAINER_PROMPT_MARKER='[c]'
+fi
+

@@ -91,6 +91,10 @@ xterm*|rxvt*)
     ;;
 esac
 
+if [ -n "${CONTAINER_PROMPT_MARKER:-}" ]; then
+  PS1="${CONTAINER_PROMPT_MARKER}${PS1}"
+fi
+
 if [ -f ~/.bash_aliases ]; then
     . ~/.bash_aliases
 fi
