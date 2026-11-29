@@ -113,7 +113,6 @@ vim.api.nvim_create_autocmd("BufWritePost", {
 })
 
 -- Version checks (vim.fn.has("nvim-X.Y") returns 1 if version >= X.Y)
-local nvim_ge_010 = vim.fn.has("nvim-0.10") == 1
 local nvim_ge_011 = vim.fn.has("nvim-0.11") == 1
 
 -- Lazy.nvim setup
@@ -274,21 +273,6 @@ local plugins = {
     end,
   },
   {
-    "nvim-treesitter/nvim-treesitter",
-    event = { "BufReadPost", "BufNewFile" },
-    build = ":TSUpdate",
-    config = function()
-      if nvim_ge_010 then
-        require("nvim-treesitter").setup()
-      else
-        local ok, configs = pcall(require, "nvim-treesitter.configs")
-        if ok then
-          configs.setup({ highlight = { enable = true }, indent = { enable = true } })
-        end
-      end
-    end,
-  },
-  {
     "t9md/vim-quickhl",
     keys = {
       { "<space>m", "<Plug>(quickhl-manual-this)", mode = { "n", "x" } },
@@ -397,6 +381,14 @@ local plugins = {
         end,
       })
     end,
+  },
+  {
+    "goerz/jupytext.nvim",
+    opts = {
+      jupytext = "jupytext",
+      format = "markdown",
+      update = true,
+    },
   },
 }
 

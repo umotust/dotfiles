@@ -29,26 +29,37 @@ EXCLUDES=(
 # Initialize the array for symlink target pairs
 TARGETS=()
 
-# abbr
-echo "Generating .abbrs from .aliases..."
-ABBR_FILE="${SCRIPT_DIR}/.abbrs"
-USER_ABBR_FILE="$HOME/.config/zsh-abbr/user-abbreviations"
-# shellcheck disable=SC2128
-echo "# Auto-generated from .aliases on $(date)" > "$ABBR_FILE"
-echo "if [ ! -s \"$USER_ABBR_FILE\" ]; then" >> "$ABBR_FILE"
-echo "abbr --quiet -g g=git" >> "$ABBR_FILE"
-echo "abbr --quiet import-git-aliases -g --prefix 'git '" >> "$ABBR_FILE"
-awk '
-/^[[:space:]]*#/ {next}
-/^[[:space:]]*alias[[:space:]]+/ {
-  sub(/^[[:space:]]*alias[[:space:]]+/, "")
-  split($0, a, "=")
-  print "abbr " a[1] "=" a[2]
+generate_abbreviations() {
+  local aliases_file="${SCRIPT_DIR}/.aliases"
+  local output_file="${SCRIPT_DIR}/.abbrs"
+  local user_abbr_file="$HOME/.config/zsh-abbr/user-abbreviations"
+  local temporary_file
+
+  temporary_file=$(mktemp "${output_file}.XXXXXX")
+  {
+    printf '# Auto-generated from .aliases on %s\n' "$(date)"
+    printf 'if [ ! -s "%s" ]; then\n' "$user_abbr_file"
+    printf '%s\n' \
+      'abbr --quiet -g g=git' \
+      "abbr --quiet import-git-aliases -g --prefix 'git '"
+    awk '
+      /^[[:space:]]*#/ { next }
+      /^[[:space:]]*alias[[:space:]]+/ {
+        sub(/^[[:space:]]*alias[[:space:]]+/, "")
+        name = $0
+        sub(/=.*/, "", name)
+        value = $0
+        sub(/^[^=]*=/, "", value)
+        print "abbr " name "=" value
+      }
+    ' "$aliases_file"
+    printf 'fi\n'
+  } > "$temporary_file"
+  mv "$temporary_file" "$output_file"
 }
-' "${SCRIPT_DIR}/.aliases" >> "$ABBR_FILE"
-echo "fi" >> "$ABBR_FILE"
-# Remove existing user-abbreviations file to ensure .abbrs is used
-rm -f "$USER_ABBR_FILE"
+
+echo "Generating .abbrs from .aliases..."
+generate_abbreviations
 
 # Process dotfiles in the script directory
 for file in "${SCRIPT_DIR}"/.*; do

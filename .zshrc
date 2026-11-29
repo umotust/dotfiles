@@ -2,10 +2,15 @@
 [ -f ~/.shrc ] && source ~/.shrc
 
 # plugin
-[ -e ~/.zinit/bin/zinit.zsh ] && ZINIT_FILE=~/.zinit/bin/zinit.zsh
-[ -e ~/.local/share/zinit/zinit.git/zinit.zsh ] && ZINIT_FILE=~/.local/share/zinit/zinit.git/zinit.zsh
-if [ -e ${ZINIT_FILE} ]; then
-  source ${ZINIT_FILE}
+ZINIT_FILE=""
+if [ -f "$HOME/.zinit/bin/zinit.zsh" ]; then
+  ZINIT_FILE="$HOME/.zinit/bin/zinit.zsh"
+elif [ -f "$HOME/.local/share/zinit/zinit.git/zinit.zsh" ]; then
+  ZINIT_FILE="$HOME/.local/share/zinit/zinit.git/zinit.zsh"
+fi
+
+if [ -n "$ZINIT_FILE" ]; then
+  source "$ZINIT_FILE"
   autoload -Uz _zinit
   (( ${+_comps} )) && _comps[zinit]=_zinit
   zinit light zsh-users/zsh-syntax-highlighting
