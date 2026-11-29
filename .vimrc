@@ -279,6 +279,10 @@ set encoding=utf-8
 
 "@ color
 "colorscheme desert
+if empty(glob(expand(g:vim_home . "/plugged/iceberg.vim")))
+  highlight Comment ctermfg=173 guifg=#d7875f
+  highlight netrwDir ctermfg=114 guifg=#87af87
+endif
 
 "Transparency of iterm and Powerline-shell
 highlight! Normal ctermbg=NONE guibg=NONE
