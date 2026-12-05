@@ -125,6 +125,31 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+local quickrun_template_available =
+  #vim.api.nvim_get_runtime_file("lua/overseer/template/user/quickrun.lua", true) > 0
+
+local overseer_keys = {
+  { "<leader>R", "<cmd>OverseerToggle<CR>", desc = "Toggle Overseer" },
+}
+if quickrun_template_available then
+  table.insert(overseer_keys, {
+    "<leader>r",
+    function()
+      local ok, overseer = pcall(require, "overseer")
+      if not ok then
+        vim.notify("Overseer is unavailable: " .. tostring(overseer), vim.log.levels.WARN)
+        return
+      end
+
+      local run_ok, err = pcall(overseer.run_template, { name = "quickrun_" .. vim.bo.filetype })
+      if not run_ok then
+        vim.notify("QuickRun failed: " .. tostring(err), vim.log.levels.ERROR)
+      end
+    end,
+    desc = "QuickRun current file",
+  })
+end
+
 local plugins = {
   { "cocopon/iceberg.vim" },
   { "vim-airline/vim-airline" },
@@ -301,19 +326,15 @@ local plugins = {
     "stevearc/overseer.nvim",
     version = "v1.6.0",
     cmd = { "OverseerToggle", "OverseerRun" },
-    keys = {
-      { "<leader>R", "<cmd>OverseerToggle<CR>", desc = "Toggle Overseer" },
-      {
-        "<leader>r",
-        function()
-          require("overseer").run_template({ name = "quickrun_" .. vim.bo.filetype, })
-        end,
-        desc = "QuickRun current file",
-      },
-    },
+    keys = overseer_keys,
     config = function()
+      local templates = { "builtin" }
+      if quickrun_template_available then
+        table.insert(templates, "user.quickrun")
+      end
+
       require("overseer").setup({
-        templates = { "builtin", "user.quickrun" },
+        templates = templates,
       })
     end,
   },
