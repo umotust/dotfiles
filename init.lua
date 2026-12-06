@@ -176,6 +176,24 @@ local jupytext_available = dependencies_available("jupytext.nvim", { "jupytext" 
 
 local iron_available = dependencies_available("iron.nvim", { "python", "ipython" })
 
+local mdmath_available = vim.env.KITTY_WINDOW_ID ~= nil
+if mdmath_available then
+  local missing = {}
+  for _, command in ipairs({ "node", "npm", "rsvg-convert" }) do
+    if vim.fn.executable(command) ~= 1 then
+      table.insert(missing, command)
+    end
+  end
+  if vim.fn.executable("magick") ~= 1 and vim.fn.executable("convert") ~= 1 then
+    table.insert(missing, "ImageMagick (magick/convert)")
+  end
+
+  if #missing > 0 then
+    vim.notify("mdmath.nvim disabled; missing: " .. table.concat(missing, ", "), vim.log.levels.WARN)
+    mdmath_available = false
+  end
+end
+
 local fzf_vim_keys = {
   { ",fb", ":Buffers<CR>", mode = "n" },
   { ",fc", ":Commands<CR>", mode = "n" },
@@ -468,6 +486,31 @@ if (vim.uv or vim.loop).os_uname().sysname == "Darwin" then
       vim.g.mkdp_echo_preview_url = 1
     end,
     cmd = { "MarkdownPreviewToggle", "MarkdownPreview", "MarkdownPreviewStop" },
+  })
+end
+
+if mdmath_available then
+  table.insert(plugins, {
+    "Thiago4532/mdmath.nvim",
+    dependencies = {
+      "nvim-treesitter/nvim-treesitter",
+    },
+    opts = {
+      filetypes = { "markdown" },
+      foreground = "Normal",
+      -- Hide the text when the equation is under the cursor.
+      anticonceal = true,
+      hide_on_insert = true,
+      dynamic = true,
+      dynamic_scale = 1.0,
+      update_interval = 400,
+
+      -- Internal scale of the equation images, increase to prevent blurry images when increasing terminal
+      -- font, high values may produce aliased images.
+      -- WARNING: This do not affect how the images are displayed, only how many pixels are used to render them.
+      --          See `dynamic_scale` to modify the displayed size.
+      internal_scale = 1.0,
+    },
   })
 end
 
