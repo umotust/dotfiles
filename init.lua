@@ -413,6 +413,19 @@ local plugins = {
   },
 }
 
+if (vim.uv or vim.loop).os_uname().sysname == "Darwin" then
+  table.insert(plugins, {
+    "sammaji/markdown-preview.nvim",
+    ft = { "markdown" },
+    init = function()
+      vim.g.mkdp_auto_start = 0
+      vim.g.mkdp_auto_close = 1
+      vim.g.mkdp_echo_preview_url = 1
+    end,
+    cmd = { "MarkdownPreviewToggle", "MarkdownPreview", "MarkdownPreviewStop" },
+  })
+end
+
 -- Merge local plugin settings if available
 local local_init = vim.fn.stdpath("config") .. "/init.local.lua"
 if vim.fn.filereadable(local_init) == 1 then
