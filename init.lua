@@ -150,9 +150,54 @@ if quickrun_template_available then
   })
 end
 
+local function dependencies_available(name, commands)
+  local missing = {}
+  for _, command in ipairs(commands) do
+    if vim.fn.executable(command) ~= 1 then
+      table.insert(missing, command)
+    end
+  end
+
+  if #missing > 0 then
+    vim.notify(
+      name .. " disabled; missing: " .. table.concat(missing, ", "),
+      vim.log.levels.WARN
+    )
+    return false
+  end
+
+  return true
+end
+
+local node_lsp_available = dependencies_available("Node.js LSP servers", { "node", "npm" })
+local rg_available = dependencies_available("ripgrep search mappings", { "rg" })
+local lazygit_available = dependencies_available("lazygit.nvim", { "lazygit" })
+local jupytext_available = dependencies_available("jupytext.nvim", { "jupytext" })
+
+local iron_available = dependencies_available("iron.nvim", { "python", "ipython" })
+
+local fzf_vim_keys = {
+  { ",fb", ":Buffers<CR>", mode = "n" },
+  { ",fc", ":Commands<CR>", mode = "n" },
+  { ",ff", ":Files<CR>",  mode = "n" },
+  { ",fh", ":History<CR>", mode = "n" },
+  { ",fl", ":Lines<CR>",  mode = "n" },
+  { ",ft", ":Tags<CR>",   mode = "n" },
+}
+if rg_available then
+  table.insert(fzf_vim_keys, { ",fg", ":Rg<CR>", mode = "n" })
+  table.insert(fzf_vim_keys, {
+    ",fG",
+    ":SearchWord<CR>",
+    mode = "n",
+    silent = true,
+    desc = "Search current word (rg)",
+  })
+end
+
 local plugins = {
   { "cocopon/iceberg.vim" },
-  { "vim-airline/vim-airline" },
+  { "vim-airline/vim-airline", event = "VeryLazy" },
 
   -- Movement / Editing
   {
@@ -187,16 +232,7 @@ local plugins = {
   { "junegunn/fzf", build = ":call fzf#install()" },
   {
     "junegunn/fzf.vim",
-    keys = {
-      { ",fb", ":Buffers<CR>", mode = "n" },
-      { ",fc", ":Commands<CR>", mode = "n" },
-      { ",ff", ":Files<CR>",  mode = "n" },
-      { ",fh", ":History<CR>", mode = "n" },
-      { ",fl", ":Lines<CR>",  mode = "n" },
-      { ",ft", ":Tags<CR>",   mode = "n" },
-      { ",fg", ":Rg<CR>", mode = "n" },
-      { ",fG", ":SearchWord<CR>", mode = "n", silent = true, desc = "Search current word (rg)" }
-    }
+    keys = fzf_vim_keys,
   },
 
   -- Syntax / Highlight
@@ -211,13 +247,19 @@ local plugins = {
     },
     config = function()
       local ensure_installed = {
-        "bashls",
         "docker_language_server",
+        "lua_ls",
+      }
+      local node_lsp_servers = {
+        "bashls",
         "docker_compose_language_service",
         "jsonls",
-        "lua_ls",
         "pyright",
       }
+      if node_lsp_available then
+        vim.list_extend(ensure_installed, node_lsp_servers)
+      end
+
       local arch = (vim.uv or vim.loop).os_uname().machine:lower()
       if arch:match("^x86") or arch == "amd64" or arch:match("^i[3-6]86$") then
         table.insert(ensure_installed, "clangd")
@@ -316,6 +358,7 @@ local plugins = {
   { "tpope/vim-fugitive", event = "VeryLazy" },
   {
     "kdheepak/lazygit.nvim",
+    enabled = lazygit_available,
     cmd = "LazyGit",
     dependencies = { "nvim-lua/plenary.nvim" },
     keys = { { "<leader>g", "<cmd>LazyGit<CR>", desc = "LazyGit" } },
@@ -341,6 +384,7 @@ local plugins = {
 
   {
     "Vigemus/iron.nvim",
+    enabled = iron_available,
     ft = { "python" },
     config = function()
       local iron = require("iron.core")
@@ -405,6 +449,7 @@ local plugins = {
   },
   {
     "goerz/jupytext.nvim",
+    enabled = jupytext_available,
     opts = {
       jupytext = "jupytext",
       format = "markdown",
@@ -472,7 +517,7 @@ vim.api.nvim_create_autocmd("CursorHold", {
 })
 
 -- Search using rg + fzf
-if vim.fn.executable("rg") == 1 then
+if rg_available then
   vim.api.nvim_create_user_command("SearchWord", function()
     local q = vim.fn.expand("<cword>")
     vim.fn["fzf#vim#grep"](
