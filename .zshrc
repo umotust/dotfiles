@@ -78,5 +78,3 @@ fi
 [ -f ~/.abbrs ] && source ~/.abbrs
 [ -f ~/.completions.zsh ] && source ~/.completions.zsh
 [ -f ~/.zshrc.local ] && source ~/.zshrc.local
-
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
