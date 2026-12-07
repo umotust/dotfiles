@@ -150,7 +150,28 @@ if quickrun_template_available then
   })
 end
 
-local function dependencies_available(name, commands)
+local dependency_warning_period = 7 * 24 * 60 * 60
+
+local function notify_missing_dependency(key, message)
+  local state_dir = vim.fn.stdpath("cache") .. "/dependency-warnings"
+  local state_file = state_dir .. "/" .. key
+  local now = os.time()
+
+  if vim.fn.filereadable(state_file) == 1 then
+    local last_notified = tonumber(vim.fn.readfile(state_file)[1])
+    if last_notified and now - last_notified < dependency_warning_period then
+      return
+    end
+  end
+
+  vim.notify(message, vim.log.levels.WARN)
+  vim.fn.mkdir(state_dir, "p")
+  if vim.fn.writefile({ tostring(now) }, state_file) ~= 0 then
+    vim.notify("Failed to save dependency warning state: " .. state_file, vim.log.levels.ERROR)
+  end
+end
+
+local function dependencies_available(key, name, commands)
   local missing = {}
   for _, command in ipairs(commands) do
     if vim.fn.executable(command) ~= 1 then
@@ -159,9 +180,9 @@ local function dependencies_available(name, commands)
   end
 
   if #missing > 0 then
-    vim.notify(
-      name .. " disabled; missing: " .. table.concat(missing, ", "),
-      vim.log.levels.WARN
+    notify_missing_dependency(
+      key,
+      name .. " disabled; missing: " .. table.concat(missing, ", ")
     )
     return false
   end
@@ -169,12 +190,12 @@ local function dependencies_available(name, commands)
   return true
 end
 
-local node_lsp_available = dependencies_available("Node.js LSP servers", { "node", "npm" })
-local rg_available = dependencies_available("ripgrep search mappings", { "rg" })
-local lazygit_available = dependencies_available("lazygit.nvim", { "lazygit" })
-local jupytext_available = dependencies_available("jupytext.nvim", { "jupytext" })
+local node_lsp_available = dependencies_available("node-lsp", "Node.js LSP servers", { "node", "npm" })
+local rg_available = dependencies_available("ripgrep", "ripgrep search mappings", { "rg" })
+local lazygit_available = dependencies_available("lazygit", "lazygit.nvim", { "lazygit" })
+local jupytext_available = dependencies_available("jupytext", "jupytext.nvim", { "jupytext" })
 
-local iron_available = dependencies_available("iron.nvim", { "python", "ipython" })
+local iron_available = dependencies_available("iron", "iron.nvim", { "python", "ipython" })
 
 local mdmath_available = vim.env.KITTY_WINDOW_ID ~= nil
 if mdmath_available then
@@ -189,7 +210,7 @@ if mdmath_available then
   end
 
   if #missing > 0 then
-    vim.notify("mdmath.nvim disabled; missing: " .. table.concat(missing, ", "), vim.log.levels.WARN)
+    notify_missing_dependency("mdmath", "mdmath.nvim disabled; missing: " .. table.concat(missing, ", "))
     mdmath_available = false
   end
 end
