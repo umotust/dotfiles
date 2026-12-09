@@ -16,6 +16,16 @@ EOF
 
 DRY_RUN=false
 
+run() {
+  if [ "$DRY_RUN" = true ]; then
+    printf '[dry-run] '
+    printf '%q ' "$@"
+    printf '\n'
+  else
+    "$@"
+  fi
+}
+
 for arg in "$@"; do
   case "$arg" in
     --dry-run)
@@ -36,13 +46,13 @@ done
 # Set symlink options depending on the OS
 case $(uname) in
   Darwin)
-    LN_OPTS="-sv"
+    LN_OPTS=(-s -v)
     ;;
   Linux)
-    LN_OPTS="-sv --backup=numbered"
+    LN_OPTS=(-s -v --backup=numbered)
     ;;
   *)
-    LN_OPTS="-sv"
+    LN_OPTS=(-s -v)
     ;;
 esac
 
@@ -87,12 +97,8 @@ generate_abbreviations() {
   mv "$temporary_file" "$output_file"
 }
 
-if [ "$DRY_RUN" = true ]; then
-  echo "[dry-run] Generate .abbrs from .aliases"
-else
-  echo "Generating .abbrs from .aliases..."
-  generate_abbreviations
-fi
+echo "Generating .abbrs from .aliases..."
+run generate_abbreviations
 
 # Process dotfiles in the script directory
 for file in "${SCRIPT_DIR}"/.*; do
@@ -114,11 +120,7 @@ if [ -n "${XDG_CONFIG_HOME:-}" ]; then
 else
   NVIM_HOME="${HOME}/.config/nvim"
 fi
-if [ "$DRY_RUN" = true ]; then
-  echo "[dry-run] mkdir -p \"$NVIM_HOME\""
-else
-  mkdir -p "$NVIM_HOME"
-fi
+run mkdir -p "$NVIM_HOME"
 
 # Add NeoVim config files to the TARGETS list
 for item in init.lua lua; do
@@ -138,9 +140,5 @@ for pair in "${TARGETS[@]}"; do
   fi
 
   # Create the symbolic link
-  if [ "$DRY_RUN" = true ]; then
-    echo "[dry-run] ln ${LN_OPTS} \"$SRC\" \"$DEST\""
-  else
-    ln ${LN_OPTS} "$SRC" "$DEST"
-  fi
+  run ln "${LN_OPTS[@]}" "$SRC" "$DEST"
 done
