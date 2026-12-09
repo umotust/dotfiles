@@ -4,6 +4,35 @@ set -euo pipefail
 # Get the directory where this script resides
 SCRIPT_DIR=$(cd "$(dirname "$0")" || exit; pwd)
 
+usage() {
+  cat <<'EOF'
+Usage: setup.sh [--dry-run] [-h|--help]
+
+Options:
+  --dry-run  Show the commands that would be run without modifying files.
+  -h, --help  Show this help message.
+EOF
+}
+
+DRY_RUN=false
+
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run)
+      DRY_RUN=true
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      printf 'Unknown option: %s\n' "$arg" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
 # Set symlink options depending on the OS
 case $(uname) in
   Darwin)
@@ -58,8 +87,12 @@ generate_abbreviations() {
   mv "$temporary_file" "$output_file"
 }
 
-echo "Generating .abbrs from .aliases..."
-generate_abbreviations
+if [ "$DRY_RUN" = true ]; then
+  echo "[dry-run] Generate .abbrs from .aliases"
+else
+  echo "Generating .abbrs from .aliases..."
+  generate_abbreviations
+fi
 
 # Process dotfiles in the script directory
 for file in "${SCRIPT_DIR}"/.*; do
@@ -81,7 +114,11 @@ if [ -n "${XDG_CONFIG_HOME:-}" ]; then
 else
   NVIM_HOME="${HOME}/.config/nvim"
 fi
-mkdir -p "$NVIM_HOME"
+if [ "$DRY_RUN" = true ]; then
+  echo "[dry-run] mkdir -p \"$NVIM_HOME\""
+else
+  mkdir -p "$NVIM_HOME"
+fi
 
 # Add NeoVim config files to the TARGETS list
 for item in init.lua lua; do
@@ -101,5 +138,9 @@ for pair in "${TARGETS[@]}"; do
   fi
 
   # Create the symbolic link
-  ln ${LN_OPTS} "$SRC" "$DEST"
+  if [ "$DRY_RUN" = true ]; then
+    echo "[dry-run] ln ${LN_OPTS} \"$SRC\" \"$DEST\""
+  else
+    ln ${LN_OPTS} "$SRC" "$DEST"
+  fi
 done
