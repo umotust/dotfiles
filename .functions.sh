@@ -1,7 +1,37 @@
 function bm() {
-  local URL
+  local URL colors
+  colors=0
+  if [ -t 2 ] && [ "${TERM:-dumb}" != dumb ]; then
+    colors=$(tput colors 2>/dev/null) || colors=0
+  fi
   URL=$(${DEVEL_PATH}/python/parse_plist_bookmark.py \
+    | awk -v colors="$colors" '
+      BEGIN {
+        if (colors > 0) {
+          category_color = "\033[36m"
+          title_color = "\033[33m"
+          url_color = "\033[32m"
+          reset = "\033[0m"
+        }
+      }
+      {
+        if (!match($0, /"http[^"]*"/)) {
+          print
+          next
+        }
+        prefix = substr($0, 1, RSTART - 1)
+        url = substr($0, RSTART, RLENGTH)
+        suffix = substr($0, RSTART + RLENGTH)
+        if (match(prefix, /^[^[:space:]]+[[:space:]]+/)) {
+          category = substr(prefix, 1, RLENGTH)
+          title = substr(prefix, RLENGTH + 1)
+          printf "%s%s%s%s%s%s%s%s%s%s\n", category_color, category, reset, title_color, title, reset, url_color, url, reset, suffix
+        } else {
+          print $0
+        }
+      }' \
     | fzf --no-sort --ansi --header="category title url" \
+    | awk '{ gsub(/\033\[[0-9;]*m/, ""); print }' \
     | ggrep -Eo "\"http.*\"" \
     | sed 's/"//g')
   [ -z "$URL" ] && return || open "$URL"
