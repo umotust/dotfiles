@@ -15,12 +15,12 @@ endif
 if !empty(glob(expand(g:vim_home . '/autoload/plug.vim')))
   call plug#begin(expand(g:vim_home . '/plugged'))
   Plug 'airblade/vim-gitgutter'             "@ status on left side
-  Plug 'chase/vim-ansible-yaml'             "@ ansible
+  Plug 'chase/vim-ansible-yaml', {'for': 'yaml'} "@ ansible
   Plug 'cocopon/iceberg.vim'                "@ color scheme
-  Plug 'dzeban/vim-log-syntax'              "@ color .log
+  Plug 'dzeban/vim-log-syntax', {'for': 'log'} "@ color .log
   Plug 'easymotion/vim-easymotion'          "@ move
   Plug 'editorconfig/editorconfig-vim'
-  Plug 'Glench/Vim-Jinja2-Syntax'           "@ jinja
+  Plug 'Glench/Vim-Jinja2-Syntax', {'for': 'jinja'} "@ jinja
   Plug 'junegunn/fzf', {
         \'dir': '~/.fzf',
         \'do': './install --all' }          "@ search
@@ -28,12 +28,12 @@ if !empty(glob(expand(g:vim_home . '/autoload/plug.vim')))
   if (v:version >= 801)
     Plug 'markonm/traces.vim'               "@ regex
   endif
-  Plug 'mattn/vim-maketable'                "@ markdown table
-  Plug 'mechatroner/rainbow_csv'            "@ csv
+  Plug 'mattn/vim-maketable', {'for': 'markdown'} "@ markdown table
+  Plug 'mechatroner/rainbow_csv', {'for': 'csv'} "@ csv
   Plug 'nelstrom/vim-visual-star-search'
   Plug 'ntpeters/vim-better-whitespace'     "@ whitespace
-  Plug 'previm/previm'                      "@ markdown
-  Plug 'rstacruz/sparkup', {'rtp:': 'vim/'} "@ path
+  Plug 'previm/previm', {'for': 'markdown'} "@ markdown
+  Plug 'rstacruz/sparkup', {'rtp:': 'vim/', 'for': ['html', 'xhtml', 'xml']} "@ path
   Plug 'Shougo/vimproc.vim',{
         \'do' : 'make' }                    "@ asynch for vim-quickrun
   Plug 't9md/vim-quickhl'                   "@ highlight
@@ -41,24 +41,31 @@ if !empty(glob(expand(g:vim_home . '/autoload/plug.vim')))
   Plug 'tpope/vim-fugitive'                 "@ git command
   Plug 'tpope/vim-surround'                 "@ surround
   Plug 'tpope/vim-repeat'                   "@ repeat for surround
+  " Keep the status line lightweight; these integrations are optional.
+  let g:airline_extensions = []
   Plug 'vim-airline/vim-airline'            "@ status bar
   Plug 'thinca/vim-quickrun'                "@ run
 
   "@--- Language -------
-  Plug 'aklt/plantuml-syntax'               "@ plantuml
-  Plug 'brentyi/isort.vim'                  "@ isort
-  Plug 'dylon/vim-antlr'                    "@ ANTLR
+  Plug 'aklt/plantuml-syntax', {'for': 'plantuml'} "@ plantuml
+  Plug 'brentyi/isort.vim', {'for': 'python'} "@ isort
+  Plug 'dylon/vim-antlr', {'for': 'antlr'} "@ ANTLR
   Plug 'google/yapf', {
         \'rtp': 'plugins/vim',
         \'for': 'python' }                  "@ yapf
-  Plug 'hashivim/vim-terraform'             "@ terraform
-  Plug 'umotust/vim-clang-format'           "@ clang-format
-  Plug 'vim-scripts/applescript.vim'        "@ applescript
+  Plug 'hashivim/vim-terraform', {'for': 'terraform'} "@ terraform
+  Plug 'umotust/vim-clang-format', {'for': ['c', 'cpp']} "@ clang-format
+  Plug 'vim-scripts/applescript.vim', {'for': 'applescript'} "@ applescript
   "@ Language Server Protocol
   if (v:version >= 901)
     let g:use_coc = 1
     "@ Configure in ~/.vim/coc-settings.json
-    Plug 'neoclide/coc.nvim', {'branch': 'release'}
+    Plug 'neoclide/coc.nvim', {
+          \ 'branch': 'release',
+          \ 'for': ['c', 'cpp', 'python', 'javascript', 'javascriptreact',
+          \         'typescript', 'typescriptreact', 'json', 'yaml', 'markdown',
+          \         'go', 'rust', 'sh', 'vim', 'html', 'css', 'scss', 'java',
+          \         'ruby', 'php', 'lua', 'toml', 'xml', 'terraform'] }
   elseif (v:version >= 802)
     Plug 'prabirshrestha/asyncomplete.vim'     "@ completion
     Plug 'prabirshrestha/asyncomplete-lsp.vim' "@ completion
@@ -195,12 +202,13 @@ if !empty(glob(expand(g:vim_home . '/autoload/plug.vim')))
 
     set signcolumn=yes
     inoremap <silent><expr> <TAB>
-          \ coc#pum#visible() ? coc#pum#next(1) :
+          \ exists('*coc#pum#visible') && coc#pum#visible() ? coc#pum#next(1) :
           \ CheckBackspace() ? "\<Tab>" :
-          \ coc#refresh()
-    inoremap <expr><S-TAB> coc#pum#visible() ? coc#pum#prev(1) : "\<C-h>"
-    inoremap <silent><expr> <CR> coc#pum#visible() ? coc#pum#confirm()
-                                  \: "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
+          \ exists('*coc#refresh') ? coc#refresh() : "\<Tab>"
+    inoremap <expr><S-TAB> exists('*coc#pum#visible') && coc#pum#visible() ? coc#pum#prev(1) : "\<C-h>"
+    inoremap <silent><expr> <CR>
+          \ exists('*coc#pum#visible') && coc#pum#visible() ? coc#pum#confirm() :
+          \ exists('*coc#on_enter') ? "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>" : "\<CR>"
     nmap <silent><nowait> gd <Plug>(coc-definition)
     nmap <silent><nowait> gi <Plug>(coc-implementation)
     nmap <silent><nowait> gr <Plug>(coc-references)
@@ -208,8 +216,6 @@ if !empty(glob(expand(g:vim_home . '/autoload/plug.vim')))
     nmap <silent><nowait> [g <Plug>(coc-diagnostic-prev)
     nmap <silent><nowait> ]g <Plug>(coc-diagnostic-next)
     nnoremap <silent> K :call ShowDocumentation()<CR>
-    set statusline^=%{coc#status()}%{get(b:,'coc_current_function','')}
-
     command! -nargs=0 Format :call CocActionAsync('format')
     command! -nargs=? Fold   :call CocAction('fold', <f-args>)
     command! -nargs=0 OR     :call CocActionAsync('runCommand', 'editor.action.organizeImport')
@@ -376,11 +382,6 @@ set clipboard+=unnamed
 
 "@packages
 packadd! termdebug
-
-"@language
-if !empty(systemlist('locale -a | grep -i "^en_US\.utf8$"'))
-  language messages en_US.UTF-8
-endif
 
 "@ vim -b : edit binary using xxd-format!
 augroup Binary
