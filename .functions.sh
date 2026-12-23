@@ -1,3 +1,20 @@
+function _fzf_select() {
+  if command -v fzf >/dev/null 2>&1; then
+    fzf "$@"
+    return $?
+  fi
+
+  local items choice
+  items=$(cat) || return 1
+  printf '%s\n' "$items" | awk '{ printf "%d) %s\n", NR, $0 }' >&2
+  printf 'Select index: ' >&2
+  IFS= read -r choice </dev/tty || return 1
+  case "$choice" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
+  printf '%s\n' "$items" | awk -v choice="$choice" 'NR == choice { print; found = 1 } END { exit !found }'
+}
+
 function bm() {
   local URL colors
   colors=0
@@ -30,7 +47,7 @@ function bm() {
           print $0
         }
       }' \
-    | fzf --no-sort --ansi --header="category title url" \
+    | _fzf_select --no-sort --ansi --header="category title url" \
     | awk '{ gsub(/\033\[[0-9;]*m/, ""); print }' \
     | ggrep -Eo "\"http.*\"" \
     | sed 's/"//g')
@@ -47,7 +64,7 @@ function his() {
         'on items.id = visits.history_item ' \
         'order by items.visit_count') \
     | sort -n -k1n,1 -k2 \
-    | fzf --tac --no-sort)
+    | _fzf_select --tac --no-sort)
   [ -z "$URL" ] && return || open "$URL"
 }
 
@@ -95,7 +112,7 @@ function plot() {
 
 function sshf() {
   local HOST
-  HOST=$(grep "^Host " ~/.ssh/config | awk '{print $2}' | fzf --header="Host")
+  HOST=$(grep "^Host " ~/.ssh/config | awk '{print $2}' | _fzf_select --header="Host")
   [ -z "$HOST" ] && return || bash -cx "ssh ${*} $HOST"
 }
 
